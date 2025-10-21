@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Match Control Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-whistle"></i> Match Control Center</h1>
+        <span class="badge bg-warning fs-6">Match Administrator</span>
+    </div>
+
+    {% if fixtures %}
+        <div class="row">
+            {% for fixture in fixtures %}
+            <div class="col-md-12 mb-4">
+                <div class="card {% if fixture.match_id %}border-success{% else %}border-primary{% endif %}">
+                    <div class="card-header {% if fixture.match_id %}bg-success{% else %}bg-primary{% endif %} text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                {{ fixture.team1_name }} vs {{ fixture.team2_name }}
+                            </h5>
+                            <div>
+                                <span class="badge bg-light text-dark">{{ fixture.sport|title }}</span>
+                                {% if fixture.status == 'live' %}
+                                    <span class="badge bg-danger">🔴 LIVE</span>
+                                {% elif fixture.status == 'completed' %}
+                                    <span class="badge bg-secondary">FINISHED</span>
+                                {% else %}
+                                    <span class="badge bg-info">SCHEDULED</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Date:</strong> {{ fixture.match_date | datetime_format('%Y-%m-%d %H:%M') if fixture.match_date else 'TBD' }}</p>
+                                <p><strong>Venue:</strong> {{ fixture.venue }}</p>
+                                {% if fixture.match_id and fixture.team1_score is not none %}
+                                    <p><strong>Score:</strong> {{ fixture.team1_score }} - {{ fixture.team2_score }}</p>
+                                    <p><strong>Status:</strong> {{ fixture.match_status.replace('_', ' ')|title if fixture.match_status else 'N/A' }}</p>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {% if fixture.match_admin_id and session.user_id == fixture.match_admin_id %}
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i> You are managing this match
+                                    </div>
+                                {% elif fixture.match_admin_id %}
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-lock"></i> Another admin is managing this match
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="btn-group" role="group">
+                            {% if not fixture.match_id and fixture.status == 'scheduled' %}
+                                <a href="{{ url_for('match.start_match', fixture_id=fixture.id) }}" class="btn btn-success">
+                                    <i class="fas fa-play"></i> Start Match
+                                </a>
+                            {% elif fixture.match_id and (session.user_id == fixture.match_admin_id or session.role == 'admin') %}
+                                <a href="{{ url_for('match.manage', match_id=fixture.match_id) }}" class="btn btn-primary">
+                                    <i class="fas fa-cog"></i> Manage Match
+                                </a>
+                            {% endif %}
+                            <a href="{{ url_for('public.fixtures') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-eye"></i> Public View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-calendar fa-5x text-muted mb-4"></i>
+                <h3>No Fixtures Available</h3>
+                <p class="text-muted">There are no scheduled fixtures available for match management.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

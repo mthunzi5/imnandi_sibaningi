@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Teams - School Sports Department{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-users"></i> School Teams</h1>
+        <div>
+            <span class="badge bg-info">{{ teams|length }} Teams</span>
+        </div>
+    </div>
+
+    <!-- Filter buttons -->
+    <div class="mb-4">
+        <div class="btn-group" role="group" aria-label="Sport filter">
+            <button type="button" class="btn btn-outline-primary active" onclick="filterTeams('all')">
+                All Sports
+            </button>
+            <button type="button" class="btn btn-outline-success" onclick="filterTeams('soccer')">
+                <i class="fas fa-futbol"></i> Soccer
+            </button>
+            <button type="button" class="btn btn-outline-info" onclick="filterTeams('netball')">
+                <i class="fas fa-basketball-ball"></i> Netball
+            </button>
+        </div>
+    </div>
+
+    {% if teams %}
+        <div class="row" id="teamsContainer">
+            {% for team in teams %}
+            <div class="col-md-6 col-lg-4 mb-4 team-card" data-sport="{{ team.sport }}">
+                <div class="card h-100">
+                    <div class="card-header bg-{{ 'success' if team.sport == 'soccer' else 'info' }} text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-{{ 'futbol' if team.sport == 'soccer' else 'basketball-ball' }}"></i>
+                                {{ team.name }}
+                            </h5>
+                            <span class="badge bg-light text-dark">{{ team.sport|title }}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Players</small>
+                                <div class="h5 text-primary">{{ team.player_count or 0 }}</div>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Matches Played</small>
+                                <div class="h5 text-success">{{ team.matches_played or 0 }}</div>
+                            </div>
+                        </div>
+                        
+                        {% if team.admin_name %}
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-user-cog"></i> Team Admin: {{ team.admin_name }}
+                            </small>
+                        </p>
+                        {% endif %}
+                        
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> Established: {{ team.created_at | datetime_format('%Y-%m-%d') if team.created_at else 'N/A' }}
+                            </small>
+                        </p>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-grid">
+                            <a href="{{ url_for('public.team_details', team_id=team.id) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye"></i> View Team Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mt-5">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-bar"></i> Team Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="h3 text-primary">{{ teams|length }}</div>
+                                <small class="text-muted">Total Teams</small>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="h3 text-success">{{ soccer_teams|length if soccer_teams else 0 }}</div>
+                                <small class="text-muted">Soccer Teams</small>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="h3 text-info">{{ netball_teams|length if netball_teams else 0 }}</div>
+                                <small class="text-muted">Netball Teams</small>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="h3 text-warning">{{ total_players or 0 }}</div>
+                                <small class="text-muted">Total Players</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users fa-5x text-muted mb-4"></i>
+                <h3>No Teams Available</h3>
+                <p class="text-muted">There are currently no teams registered in the system.</p>
+                <a href="{{ url_for('public.fixtures') }}" class="btn btn-primary">
+                    <i class="fas fa-calendar"></i> View Fixtures Instead
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Navigation -->
+    <div class="mt-4">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Home
+        </a>
+        <a href="{{ url_for('public.fixtures') }}" class="btn btn-outline-primary">
+            <i class="fas fa-calendar"></i> View Fixtures
+        </a>
+        <a href="{{ url_for('public.live_matches') }}" class="btn btn-outline-danger">
+            <i class="fas fa-play-circle"></i> Live Matches
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTeams(sport) {
+    const teamCards = document.querySelectorAll('.team-card');
+    const buttons = document.querySelectorAll('.btn-group button');
+    
+    // Remove active class from all buttons
+    buttons.forEach(btn => btn.classList.remove('active'));
+    
+    // Add active class to clicked button
+    event.target.classList.add('active');
+    
+    teamCards.forEach(card => {
+        if (sport === 'all' || card.dataset.sport === sport) {
+            card.style.display = 'block';
+            // Add fade-in animation
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.style.opacity = '1';
+            }, 100);
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Add smooth transitions
+document.addEventListener('DOMContentLoaded', function() {
+    const teamCards = document.querySelectorAll('.team-card');
+    teamCards.forEach(card => {
+        card.style.transition = 'opacity 0.3s ease-in-out';
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}Match Details - {{ match.team1_name }} vs {{ match.team2_name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Match Header -->
+    <div class="card border-{{ 'danger' if match.status == 'live' else 'success' if match.status == 'completed' else 'primary' }} mb-4">
+        <div class="card-header bg-{{ 'danger' if match.status == 'live' else 'success' if match.status == 'completed' else 'primary' }} text-white">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="mb-0">
+                        {{ match.team1_name }} vs {{ match.team2_name }}
+                    </h2>
+                    <small>
+                        <i class="fas fa-map-marker-alt"></i> {{ match.venue }} | 
+                        <i class="fas fa-calendar"></i> {{ match.match_date | datetime_format('%Y-%m-%d %H:%M') if match.match_date else 'TBD' }}
+                    </small>
+                </div>
+                <div class="col-md-4 text-end">
+                    {% if match.status == 'live' %}
+                        <span class="badge bg-light text-dark fs-5 live-badge">🔴 LIVE</span>
+                    {% elif match.status == 'completed' %}
+                        <span class="badge bg-light text-dark fs-5">✓ FINISHED</span>
+                    {% else %}
+                        <span class="badge bg-light text-dark fs-5">{{ match.status|title }}</span>
+                    {% endif %}
+                    <br>
+                    <span class="badge bg-light text-dark">{{ match.sport|title }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Live Score -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-5">
+                            <h3>{{ match.team1_name }}</h3>
+                            {% if match.team1_score is not none %}
+                                <div class="display-2 text-primary fw-bold">{{ match.team1_score }}</div>
+                            {% else %}
+                                <div class="display-4 text-muted">-</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-2 align-self-center">
+                            <div class="h2">VS</div>
+                        </div>
+                        <div class="col-5">
+                            <h3>{{ match.team2_name }}</h3>
+                            {% if match.team2_score is not none %}
+                                <div class="display-2 text-primary fw-bold">{{ match.team2_score }}</div>
+                            {% else %}
+                                <div class="display-4 text-muted">-</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if match.match_status %}
+                    <div class="text-center mt-3">
+                        <span class="badge bg-info fs-6">{{ match.match_status.replace('_', ' ')|title }}</span>
+                        {% if match.match_status in ['first_half', 'second_half', 'halftime'] and match.actual_start_time %}
+                            <span class="badge bg-warning fs-6 ms-2">
+                                <i class="fas fa-clock"></i> 
+                                <span class="match-timer" data-match-id="{{ match.id }}">--'</span>
+                                {% if match.match_status == 'halftime' %} (Paused){% endif %}
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Match Events -->
+            {% if events %}
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="fas fa-list"></i> Match Events</h4>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for event in events %}
+                        <div class="timeline-item mb-3">
+                            <div class="d-flex">
+                                <div class="flex-shrink-0">
+                                    {% if event.event_type == 'goal' %}
+                                        <span class="badge bg-success">⚽</span>
+                                    {% elif event.event_type == 'card' %}
+                                        <span class="badge bg-warning">🟨</span>
+                                    {% elif event.event_type == 'substitution' %}
+                                        <span class="badge bg-info">🔄</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">📝</span>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <div class="fw-bold">{{ event.event_type|title }}</div>
+                                    {% if event.team_name %}
+                                        <small class="text-muted">{{ event.team_name }}</small>
+                                    {% endif %}
+                                    {% if event.player_name %}
+                                        <small class="text-muted"> - {{ event.player_name }}</small>
+                                    {% endif %}
+                                    {% if event.minute %}
+                                        <small class="text-muted"> ({{ event.minute }}')</small>
+                                    {% endif %}
+                                    {% if event.description %}
+                                        <div class="text-muted">{{ event.description }}</div>
+                                    {% endif %}
+                                    <small class="text-muted">{{ event.created_at | datetime_format('%H:%M') if event.created_at else '' }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Team Lineups -->
+        <div class="col-md-4">
+            <!-- Team 1 Lineup Card -->
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-users"></i> {{ match.team1_name }}</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Starting XI -->
+                    <h6 class="text-success mb-2">
+                        <i class="fas fa-play-circle"></i> Starting XI 
+                        <span class="badge bg-success">{{ team1_starting|length }}/11</span>
+                    </h6>
+                    {% if team1_starting %}
+                        <div class="mb-3">
+                            {% for player in team1_starting %}
+                            <div class="d-flex align-items-center mb-2">
+                                {% if player.image_filename %}
+                                    <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                                         class="rounded-circle me-2 player-image-clickable" 
+                                         style="width: 25px; height: 25px; object-fit: cover; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}"
+                                         alt="{{ player.name }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center me-2 player-image-clickable"
+                                         style="width: 25px; height: 25px; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}">
+                                        <i class="fas fa-user text-white fa-xs"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="badge bg-success me-2" style="font-size: 0.7em;">{{ player.number }}</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" style="font-size: 0.85em;">
+                                        {{ player.name }}
+                                        {% if player.is_captain %}
+                                            <span class="badge bg-warning text-dark ms-1" style="font-size: 0.6em;">C</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if player.lineup_position %}
+                                        <small class="text-muted">{{ player.lineup_position }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">No starting XI set</p>
+                    {% endif %}
+
+                    <!-- Reserves -->
+                    <h6 class="text-info mb-2">
+                        <i class="fas fa-user-plus"></i> Reserves 
+                        <span class="badge bg-info">{{ team1_reserves|length }}/4</span>
+                    </h6>
+                    {% if team1_reserves %}
+                        <div>
+                            {% for player in team1_reserves %}
+                            <div class="d-flex align-items-center mb-2">
+                                {% if player.image_filename %}
+                                    <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                                         class="rounded-circle me-2 player-image-clickable" 
+                                         style="width: 25px; height: 25px; object-fit: cover; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}"
+                                         alt="{{ player.name }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center me-2 player-image-clickable"
+                                         style="width: 25px; height: 25px; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}">
+                                        <i class="fas fa-user text-white fa-xs"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="badge bg-info me-2" style="font-size: 0.7em;">{{ player.number }}</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" style="font-size: 0.85em;">
+                                        {{ player.name }}
+                                    </div>
+                                    <small class="text-muted">Reserve</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">No reserves set</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Team 2 Lineup Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h6 class="mb-0"><i class="fas fa-users"></i> {{ match.team2_name }}</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Starting XI -->
+                    <h6 class="text-success mb-2">
+                        <i class="fas fa-play-circle"></i> Starting XI 
+                        <span class="badge bg-success">{{ team2_starting|length }}/11</span>
+                    </h6>
+                    {% if team2_starting %}
+                        <div class="mb-3">
+                            {% for player in team2_starting %}
+                            <div class="d-flex align-items-center mb-2">
+                                {% if player.image_filename %}
+                                    <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                                         class="rounded-circle me-2 player-image-clickable" 
+                                         style="width: 25px; height: 25px; object-fit: cover; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}"
+                                         alt="{{ player.name }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center me-2 player-image-clickable"
+                                         style="width: 25px; height: 25px; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}">
+                                        <i class="fas fa-user text-white fa-xs"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="badge bg-success me-2" style="font-size: 0.7em;">{{ player.number }}</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" style="font-size: 0.85em;">
+                                        {{ player.name }}
+                                        {% if player.is_captain %}
+                                            <span class="badge bg-warning text-dark ms-1" style="font-size: 0.6em;">C</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if player.lineup_position %}
+                                        <small class="text-muted">{{ player.lineup_position }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">No starting XI set</p>
+                    {% endif %}
+
+                    <!-- Reserves -->
+                    <h6 class="text-info mb-2">
+                        <i class="fas fa-user-plus"></i> Reserves 
+                        <span class="badge bg-info">{{ team2_reserves|length }}/4</span>
+                    </h6>
+                    {% if team2_reserves %}
+                        <div>
+                            {% for player in team2_reserves %}
+                            <div class="d-flex align-items-center mb-2">
+                                {% if player.image_filename %}
+                                    <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                                         class="rounded-circle me-2 player-image-clickable" 
+                                         style="width: 25px; height: 25px; object-fit: cover; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}"
+                                         alt="{{ player.name }}">
+                                {% else %}
+                                    <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center me-2 player-image-clickable"
+                                         style="width: 25px; height: 25px; cursor: pointer;"
+                                         data-bs-toggle="modal" 
+                                         data-bs-target="#playerModal{{ player.id }}">
+                                        <i class="fas fa-user text-white fa-xs"></i>
+                                    </div>
+                                {% endif %}
+                                <span class="badge bg-info me-2" style="font-size: 0.7em;">{{ player.number }}</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" style="font-size: 0.85em;">
+                                        {{ player.name }}
+                                    </div>
+                                    <small class="text-muted">Reserve</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted small">No reserves set</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Match Info -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-info-circle"></i> Match Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Match Official:</strong><br>{{ match.admin_name }}</p>
+                    {% if match.started_at %}
+                        <p><strong>Started:</strong><br>{{ match.started_at | datetime_format('%Y-%m-%d %H:%M') }}</p>
+                    {% endif %}
+                    {% if match.ended_at %}
+                        <p><strong>Ended:</strong><br>{{ match.ended_at | datetime_format('%Y-%m-%d %H:%M') }}</p>
+                    {% endif %}
+                    {% if match.last_updated %}
+                        <p><strong>Last Updated:</strong><br>{{ match.last_updated | datetime_format('%H:%M:%S') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="mt-4">
+        <a href="{{ url_for('public.live_matches') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Live Matches
+        </a>
+        <a href="{{ url_for('public.fixtures') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-calendar"></i> All Fixtures
+        </a>
+    </div>
+</div>
+
+<!-- Player Image Modals -->
+{% for player in team1_starting + team1_reserves + team2_starting + team2_reserves %}
+<div class="modal fade" id="playerModal{{ player.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    {{ player.name }} 
+                    {% if player.is_captain %}
+                        <span class="badge bg-warning text-dark">Captain</span>
+                    {% endif %}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                {% if player.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                         class="img-fluid rounded mb-3" 
+                         style="max-height: 400px;"
+                         alt="{{ player.name }}">
+                {% else %}
+                    <div class="bg-secondary rounded d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width: 200px; height: 200px;">
+                        <i class="fas fa-user text-white fa-5x"></i>
+                    </div>
+                {% endif %}
+                <h4>#{{ player.number }} {{ player.name }}</h4>
+                {% if player.lineup_position %}
+                    <p class="text-muted">Starting Lineup Position: {{ player.lineup_position }}</p>
+                {% endif %}
+                {% if player.is_captain %}
+                    <p class="text-warning"><i class="fas fa-star"></i> Team Captain</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+{% if match.status == 'live' or match.match_status in ['first_half', 'second_half', 'halftime'] %}
+<script>
+// Match timer functionality
+function updateMatchTimer() {
+    const timerElements = document.querySelectorAll('.match-timer');
+    timerElements.forEach(timer => {
+        const matchId = timer.getAttribute('data-match-id');
+        if (matchId) {
+            fetch(`/match/public_time/${matchId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.current_minute !== null) {
+                        timer.textContent = data.current_minute + "'";
+                    }
+                })
+                .catch(error => {
+                    console.log('Timer update failed:', error);
+                });
+        }
+    });
+}
+
+// Update timer immediately
+updateMatchTimer();
+
+// Update timer every 10 seconds
+setInterval(updateMatchTimer, 10000);
+
+{% if match.status == 'live' %}
+// Auto-refresh live match details every 30 seconds
+setInterval(function() {
+    location.reload();
+}, 30000);
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}

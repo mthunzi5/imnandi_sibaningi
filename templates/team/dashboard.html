@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Team Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            {% if is_admin_view %}
+                <h1><i class="fas fa-users"></i> All Teams Overview</h1>
+                <p class="text-muted">Read-only view of all teams in the system</p>
+            {% else %}
+                <h1><i class="fas fa-users"></i> My Assigned Teams</h1>
+                <p class="text-muted">Teams under your management</p>
+            {% endif %}
+        </div>
+        {% if is_admin_view %}
+            <span class="badge bg-primary fs-6">System Administrator</span>
+        {% else %}
+            <span class="badge bg-success fs-6">Team Administrator</span>
+        {% endif %}
+    </div>
+
+    {% if teams %}
+        <div class="row">
+            {% for team in teams %}
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-{{ 'success' if team.sport == 'soccer' else 'info' }} text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-{{ 'futbol' if team.sport == 'soccer' else 'basketball-ball' }}"></i>
+                            {{ team.name }}
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Sport:</strong> {{ team.sport|title }}</p>
+                        <p><strong>Created:</strong> {{ team.created_at[:10] if team.created_at else 'N/A' }}</p>
+                        {% if is_admin_view and team.admin_name %}
+                            <p><strong>Team Admin:</strong> {{ team.admin_name }}</p>
+                        {% endif %}
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('team.players', team_id=team.id) }}" class="btn btn-{{ 'outline-primary' if is_admin_view else 'primary' }}">
+                                <i class="fas fa-users"></i> 
+                                {% if is_admin_view %}
+                                    View Players
+                                {% else %}
+                                    Manage Players
+                                {% endif %}
+                            </a>
+                            {% if not is_admin_view %}
+                                <a href="{{ url_for('team.fixtures') }}" class="btn btn-outline-success">
+                                    <i class="fas fa-calendar-alt"></i> Team Fixtures
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users fa-5x text-muted mb-4"></i>
+                <h3>No Teams Assigned</h3>
+                <p class="text-muted">You haven't been assigned to manage any teams yet. Contact your administrator to get started.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

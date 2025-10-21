@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Home - DUT Res League{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3 mt-md-4">
+    <!-- Hero Section -->
+    <div class="jumbotron bg-primary text-white p-3 p-md-5 rounded mb-4 mb-md-5">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 display-md-4"><i class="fas fa-trophy"></i> DUT Res League</h1>
+                <p class="lead fs-6 fs-md-5">Your one-stop destination for residence sports competitions, live match updates, and team information.</p>
+                <a href="{{ url_for('public.live_matches') }}" class="btn btn-light btn-lg">
+                    <span class="live-badge">🔴</span> <span class="d-none d-sm-inline">View </span>Live Matches
+                </a>
+            </div>
+            <div class="col-md-4 text-center d-none d-md-block">
+                <i class="fas fa-futbol fa-5x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4 mb-md-5 g-3">
+        <div class="col-6 col-md-3">
+            <div class="card text-center border-primary h-100">
+                <div class="card-body p-3">
+                    <i class="fas fa-users fa-2x fa-md-3x text-primary mb-2 mb-md-3"></i>
+                    <h6 class="h6 h-md-4">Teams</h6>
+                    <p class="text-muted small">Soccer & Netball</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center border-success h-100">
+                <div class="card-body p-3">
+                    <i class="fas fa-calendar fa-2x fa-md-3x text-success mb-2 mb-md-3"></i>
+                    <h6 class="h6 h-md-4">Fixtures</h6>
+                    <p class="text-muted small">Upcoming Matches</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center border-danger h-100">
+                <div class="card-body p-3">
+                    <i class="fas fa-play-circle fa-2x fa-md-3x text-danger mb-2 mb-md-3"></i>
+                    <h6 class="h6 h-md-4">Live</h6>
+                    <p class="text-muted small">Real-time Updates</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center border-warning h-100">
+                <div class="card-body p-3">
+                    <i class="fas fa-medal fa-2x fa-md-3x text-warning mb-2 mb-md-3"></i>
+                    <h6 class="h6 h-md-4">Results</h6>
+                    <p class="text-muted small">Match History</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sports Categories -->
+    <div class="row mb-4 mb-md-5">
+        <div class="col-12">
+            <h2 class="text-center mb-3 mb-md-4 h3 h-md-2">Our Sports</h2>
+        </div>
+        <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <div class="card h-100">
+                <div class="card-body text-center p-3 p-md-4">
+                    <i class="fas fa-futbol fa-3x fa-md-4x text-success mb-3"></i>
+                    <h4 class="h5 h-md-3">Soccer</h4>
+                    <p class="text-muted small">Competitive soccer teams representing DUT residences in inter-residence tournaments and leagues.</p>
+                    <a href="{{ url_for('public.teams') }}" class="btn btn-success btn-sm">
+                        <i class="fas fa-users me-1"></i>View Soccer Teams
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card h-100">
+                <div class="card-body text-center p-3 p-md-4">
+                    <i class="fas fa-basketball-ball fa-3x fa-md-4x text-info mb-3"></i>
+                    <h4 class="h5 h-md-3">Netball</h4>
+                    <p class="text-muted small">Dynamic netball teams showcasing skill, teamwork, and sportsmanship in every game.</p>
+                    <a href="{{ url_for('public.teams') }}" class="btn btn-info btn-sm">
+                        <i class="fas fa-users me-1"></i>View Netball Teams
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action for Staff -->
+    {% if not session.user_id %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body text-center p-3 p-md-4">
+                    <h5 class="h6 h-md-4"><i class="fas fa-user-tie"></i> Staff Access</h5>
+                    <p class="small">Are you a sports administrator, team manager, or match official?</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Staff Login
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-refresh live match updates every 30 seconds
+setInterval(function() {
+    fetch('/api/live_scores')
+        .then(response => response.json())
+        .then(data => {
+            // Update any live score displays on the page
+            console.log('Live scores updated:', data);
+        })
+        .catch(error => console.error('Error fetching live scores:', error));
+}, 30000);
+</script>
+{% endblock %}

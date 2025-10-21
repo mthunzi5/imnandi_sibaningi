@@ -1,0 +1,635 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Match - {{ match.team1_name }} vs {{ match.team2_name }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Match Header -->
+    <div class="card border-{{ 'success' if match.match_status == 'full_time' else 'danger' }} mb-4">
+        <div class="card-header bg-{{ 'success' if match.match_status == 'full_time' else 'danger' }} text-white">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="mb-0">
+                        {% if match.match_status == 'full_time' %}
+                            <span class="live-badge">� FULL TIME</span>
+                        {% else %}
+                            <span class="live-badge">�🔴 LIVE</span>
+                        {% endif %}
+                        {{ match.team1_name }} vs {{ match.team2_name }}
+                    </h2>
+                    <small>
+                        <i class="fas fa-map-marker-alt"></i> {{ match.venue }} | 
+                        <i class="fas fa-calendar"></i> {{ match.match_date | datetime_format('%Y-%m-%d %H:%M') if match.match_date else 'TBD' }}
+                    </small>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="mb-2">
+                        <span class="badge bg-light text-dark fs-5">{{ match.sport|title }}</span>
+                    </div>
+                    <!-- Live Time Display -->
+                    {% if match.match_status != 'full_time' %}
+                        <div class="live-time-display mb-2">
+                            <span class="badge bg-warning text-dark fs-6">
+                                <i class="fas fa-clock"></i> <span id="match-timer">{{ current_match_time }}'</span>
+                            </span>
+                        </div>
+                    {% endif %}
+                    <small class="text-light">Match Official: {{ match.admin_name }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Live Score Control -->
+        <div class="col-12 col-lg-8">
+            <!-- Score Management -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4><i class="fas fa-tachometer-alt"></i> Live Score Control</h4>
+                </div>
+                <div class="card-body">
+                    <form id="scoreForm" action="{{ url_for('match.update_score', match_id=match.id) }}" method="POST">
+                        <div class="row text-center">
+                            <div class="col-5">
+                                <h4>{{ match.team1_name }}</h4>
+                                <div class="input-group input-group-lg justify-content-center">
+                                    <button type="button" class="btn btn-outline-danger" onclick="changeScore('team1', -1)">-</button>
+                                    <input type="number" class="form-control text-center fw-bold fs-1" 
+                                           id="team1_score" name="team1_score" 
+                                           value="{{ match.team1_score or 0 }}" min="0" style="max-width: 100px;">
+                                    <button type="button" class="btn btn-outline-success" onclick="changeScore('team1', 1)">+</button>
+                                </div>
+                            </div>
+                            <div class="col-2 align-self-center">
+                                <div class="h2">VS</div>
+                            </div>
+                            <div class="col-5">
+                                <h4>{{ match.team2_name }}</h4>
+                                <div class="input-group input-group-lg justify-content-center">
+                                    <button type="button" class="btn btn-outline-danger" onclick="changeScore('team2', -1)">-</button>
+                                    <input type="number" class="form-control text-center fw-bold fs-1" 
+                                           id="team2_score" name="team2_score" 
+                                           value="{{ match.team2_score or 0 }}" min="0" style="max-width: 100px;">
+                                    <button type="button" class="btn btn-outline-success" onclick="changeScore('team2', 1)">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-3">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i> Update Score
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Match Status Control -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4><i class="fas fa-clock"></i> Match Status & Time</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Current Status:</strong> 
+                                <span class="badge bg-{{ 'success' if match.match_status == 'full_time' else 'info' }} fs-6">
+                                    {{ match.match_status.replace('_', ' ')|title if match.match_status else 'Not Started' }}
+                                </span>
+                            </p>
+                            <p><strong>Started:</strong> {{ match.started_at | datetime_format('%H:%M:%S') if match.started_at else 'Not started' }}</p>
+                            {% if match.match_status != 'full_time' %}
+                                <p><strong>Current Time:</strong> 
+                                    <span class="badge bg-warning text-dark fs-6">
+                                        <span id="status-timer">{{ current_match_time }}'</span>
+                                    </span>
+                                </p>
+                            {% else %}
+                                <p><strong>Ended:</strong> {{ match.ended_at | datetime_format('%H:%M:%S') if match.ended_at else 'N/A' }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {% if match.match_status != 'full_time' %}
+                            <form action="{{ url_for('match.update_status', match_id=match.id) }}" method="POST" class="d-inline">
+                                <div class="input-group">
+                                    <select name="status" class="form-select">
+                                        <option value="first_half" {{ 'selected' if match.match_status == 'first_half' else '' }}>First Half</option>
+                                        <option value="halftime" {{ 'selected' if match.match_status == 'halftime' else '' }}>Half Time</option>
+                                        <option value="second_half" {{ 'selected' if match.match_status == 'second_half' else '' }}>Second Half</option>
+                                        <option value="full_time" {{ 'selected' if match.match_status == 'full_time' else '' }}>Full Time</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-warning">
+                                        <i class="fas fa-sync"></i> Update
+                                    </button>
+                                </div>
+                            </form>
+                            {% else %}
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle"></i> Match has ended
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Match Event -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4><i class="fas fa-plus-circle"></i> Add Match Event</h4>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('match.add_event', match_id=match.id) }}" method="POST">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="event_type" class="form-label">Event Type</label>
+                                    <select class="form-select" id="event_type" name="event_type" required>
+                                        <option value="">Select Event</option>
+                                        <option value="goal">⚽ Goal</option>
+                                        <option value="card">🟨 Card</option>
+                                        <option value="substitution">🔄 Substitution</option>
+                                        <option value="status_change">📝 Status Change</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="team_id" class="form-label">Team</label>
+                                    <select class="form-select" id="team_id" name="team_id">
+                                        <option value="">Select Team</option>
+                                        <option value="{{ match.team1_id }}">{{ match.team1_name }}</option>
+                                        <option value="{{ match.team2_id }}">{{ match.team2_name }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="player_id" class="form-label">Player (Optional)</label>
+                                    <select class="form-select" id="player_id" name="player_id">
+                                        <option value="">Select Player</option>
+                                        <optgroup label="{{ match.team1_name }}">
+                                            {% for player in team1_players %}
+                                            <option value="{{ player.id }}" data-team="{{ match.team1_id }}">{{ player.name }}</option>
+                                            {% endfor %}
+                                        </optgroup>
+                                        <optgroup label="{{ match.team2_name }}">
+                                            {% for player in team2_players %}
+                                            <option value="{{ player.id }}" data-team="{{ match.team2_id }}">{{ player.name }}</option>
+                                            {% endfor %}
+                                        </optgroup>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Description (Optional)</label>
+                                    <input type="text" class="form-control" id="description" name="description" 
+                                           placeholder="Additional details...">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Substitution Fields (Hidden by default) -->
+                        <div id="substitution-fields" class="row" style="display: none;">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="player_out" class="form-label">Player Out <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="player_out" name="player_out">
+                                        <option value="">Select player coming off</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="player_in" class="form-label">Player In <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="player_in" name="player_in">
+                                        <option value="">Select substitute</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> 
+                            <strong>Time Auto-Capture:</strong> The current match time (<span id="event-timer">{{ current_match_time }}'</span>) will be automatically recorded with this event.
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Add Event
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Match Events -->
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="fas fa-list"></i> Match Events</h4>
+                </div>
+                <div class="card-body">
+                    {% if events %}
+                        <div class="timeline">
+                            {% for event in events %}
+                            <div class="timeline-item mb-3 border-bottom pb-3">
+                                <div class="d-flex">
+                                    <div class="flex-shrink-0">
+                                        {% if event.event_type == 'goal' %}
+                                            <span class="badge bg-success fs-6">⚽</span>
+                                        {% elif event.event_type == 'card' %}
+                                            <span class="badge bg-warning fs-6">🟨</span>
+                                        {% elif event.event_type == 'substitution' %}
+                                            <span class="badge bg-info fs-6">🔄</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary fs-6">📝</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <div class="fw-bold">{{ event.event_type|title }}</div>
+                                        {% if event.team_name %}
+                                            <small class="text-primary">{{ event.team_name }}</small>
+                                        {% endif %}
+                                        {% if event.player_name %}
+                                            <small class="text-muted"> - {{ event.player_name }}</small>
+                                        {% endif %}
+                                        {% if event.minute %}
+                                            <small class="text-muted"> ({{ event.minute }}')</small>
+                                        {% endif %}
+                                        {% if event.description %}
+                                            <div class="text-muted">{{ event.description }}</div>
+                                        {% endif %}
+                                        <small class="text-muted">{{ event.created_at | datetime_format('%H:%M:%S') if event.created_at else '' }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-list fa-3x text-muted mb-3"></i>
+                            <h5>No Events Yet</h5>
+                            <p class="text-muted">Add events to track match progress.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Match Control Panel -->
+        <div class="col-12 col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('public.match_details', match_id=match.id) }}" 
+                           class="btn btn-outline-primary" target="_blank">
+                            <i class="fas fa-eye"></i> Public View
+                        </a>
+                        <button type="button" class="btn btn-outline-warning" onclick="refreshPage()">
+                            <i class="fas fa-sync"></i> Refresh Data
+                        </button>
+                        {% if match.match_status != 'full_time' %}
+                            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#endMatchModal">
+                                <i class="fas fa-stop"></i> End Match
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Match Statistics -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar"></i> Match Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="h4 text-primary">{{ events|length }}</div>
+                            <small class="text-muted">Total Events</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h4 text-success">
+                                {{ events|selectattr("event_type", "equalto", "goal")|list|length }}
+                            </div>
+                            <small class="text-muted">Goals</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Lineups -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-users"></i> Team Lineups</h5>
+                    <div class="d-flex gap-3 mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-circle text-success"></i> Substituted In
+                        </small>
+                        <small class="text-muted">
+                            <i class="fas fa-circle text-danger"></i> Substituted Out
+                        </small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Team 1 -->
+                    <h6 class="text-primary">{{ match.team1_name }}</h6>
+                    {% if team1_starting or team1_bench %}
+                        <div class="mb-3">
+                            <h6 class="small text-muted mb-2">Starting XI</h6>
+                            {% for player in team1_starting %}
+                            <div class="d-flex align-items-center mb-1 p-1 rounded
+                                {% if player.status == 'substituted' %}bg-danger bg-opacity-25 text-danger{% endif %}
+                                {% if player.status == 'substitute' %}bg-success bg-opacity-25 text-success{% endif %}">
+                                <span class="badge bg-primary me-2">#{{ player.number }}</span>
+                                <small class="me-2">{{ player.name }}</small>
+                                {% if player.status == 'substituted' %}
+                                    <i class="fas fa-arrow-down text-danger" title="Substituted out in {{ player.substitution_minute }}'"></i>
+                                {% elif player.status == 'substitute' %}
+                                    <i class="fas fa-arrow-up text-success" title="Substituted in in {{ player.substitution_minute }}'"></i>
+                                {% endif %}
+                                {% if player.is_captain %}
+                                    <span class="badge bg-warning text-dark ms-auto">C</span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                            
+                            <h6 class="small text-muted mb-2 mt-3">Reserves</h6>
+                            {% for player in team1_bench %}
+                            <div class="d-flex align-items-center mb-1 p-1 rounded
+                                {% if player.status == 'substitute' %}bg-success bg-opacity-25 text-success{% endif %}">
+                                <span class="badge bg-secondary me-2">#{{ player.number }}</span>
+                                <small class="me-2">{{ player.name }}</small>
+                                {% if player.status == 'substitute' %}
+                                    <i class="fas fa-arrow-up text-success" title="Substituted in in {{ player.substitution_minute }}'"></i>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <hr>
+
+                    <!-- Team 2 -->
+                    <h6 class="text-primary">{{ match.team2_name }}</h6>
+                    {% if team2_starting or team2_bench %}
+                        <div>
+                            <h6 class="small text-muted mb-2">Starting XI</h6>
+                            {% for player in team2_starting %}
+                            <div class="d-flex align-items-center mb-1 p-1 rounded
+                                {% if player.status == 'substituted' %}bg-danger bg-opacity-25 text-danger{% endif %}
+                                {% if player.status == 'substitute' %}bg-success bg-opacity-25 text-success{% endif %}">
+                                <span class="badge bg-primary me-2">#{{ player.number }}</span>
+                                <small class="me-2">{{ player.name }}</small>
+                                {% if player.status == 'substituted' %}
+                                    <i class="fas fa-arrow-down text-danger" title="Substituted out in {{ player.substitution_minute }}'"></i>
+                                {% elif player.status == 'substitute' %}
+                                    <i class="fas fa-arrow-up text-success" title="Substituted in in {{ player.substitution_minute }}'"></i>
+                                {% endif %}
+                                {% if player.is_captain %}
+                                    <span class="badge bg-warning text-dark ms-auto">C</span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                            
+                            <h6 class="small text-muted mb-2 mt-3">Reserves</h6>
+                            {% for player in team2_bench %}
+                            <div class="d-flex align-items-center mb-1 p-1 rounded
+                                {% if player.status == 'substitute' %}bg-success bg-opacity-25 text-success{% endif %}">
+                                <span class="badge bg-secondary me-2">#{{ player.number }}</span>
+                                <small class="me-2">{{ player.name }}</small>
+                                {% if player.status == 'substitute' %}
+                                    <i class="fas fa-arrow-up text-success" title="Substituted in in {{ player.substitution_minute }}'"></i>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="mt-4">
+        <a href="{{ url_for('match.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- End Match Modal -->
+<div class="modal fade" id="endMatchModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">End Match</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to end this match?</p>
+                <p class="text-muted">This will set the match status to "Full Time" and update the fixture status.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('match.end_match', match_id=match.id) }}" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">End Match</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentMinute = {{ current_match_time }};
+let timerInterval;
+
+function changeScore(team, change) {
+    const input = document.getElementById(team + '_score');
+    const currentValue = parseInt(input.value) || 0;
+    const newValue = Math.max(0, currentValue + change);
+    input.value = newValue;
+}
+
+function updateTimer() {
+    {% if match.match_status != 'full_time' %}
+    // Update all timer displays
+    const timerElements = ['match-timer', 'status-timer', 'event-timer'];
+    timerElements.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.textContent = currentMinute + "'";
+        }
+    });
+    
+    // Increment timer every minute
+    currentMinute++;
+    {% endif %}
+}
+
+function startLiveTimer() {
+    {% if match.match_status != 'full_time' %}
+    // Update timer every 60 seconds (1 minute)
+    timerInterval = setInterval(updateTimer, 60000);
+    
+    // Also fetch server time periodically to keep in sync
+    setInterval(function() {
+        fetch('{{ url_for("match.get_current_match_time", match_id=match.id) }}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.current_minute !== undefined) {
+                    currentMinute = data.current_minute;
+                    updateTimer();
+                    
+                    // Update visual indicators for paused state
+                    const timerElements = ['match-timer', 'status-timer', 'event-timer'];
+                    timerElements.forEach(id => {
+                        const element = document.getElementById(id);
+                        if (element) {
+                            if (data.is_paused) {
+                                element.classList.add('text-warning');
+                                element.title = 'Halftime - Timer Paused';
+                            } else {
+                                element.classList.remove('text-warning');
+                                element.title = 'Live Match Time';
+                            }
+                        }
+                    });
+                }
+                
+                // Reload page if match status changed
+                if (!data.is_live && '{{ match.match_status }}' !== 'full_time') {
+                    location.reload();
+                }
+            })
+            .catch(error => console.log('Timer sync error:', error));
+    }, 30000); // Sync every 30 seconds
+    {% endif %}
+}
+
+function refreshPage() {
+    location.reload();
+}
+
+// Handle substitution form visibility
+document.getElementById('event_type').addEventListener('change', function() {
+    const substitutionFields = document.getElementById('substitution-fields');
+    const playerField = document.getElementById('player_id').parentElement.parentElement;
+    
+    if (this.value === 'substitution') {
+        substitutionFields.style.display = 'block';
+        playerField.style.display = 'none';
+    } else {
+        substitutionFields.style.display = 'none';
+        playerField.style.display = 'block';
+    }
+});
+
+// Update substitution dropdowns based on team selection
+document.getElementById('team_id').addEventListener('change', function() {
+    const teamId = this.value;
+    updateSubstitutionPlayers(teamId);
+});
+
+function updateSubstitutionPlayers(teamId) {
+    const playerOutSelect = document.getElementById('player_out');
+    const playerInSelect = document.getElementById('player_in');
+    
+    // Clear existing options
+    playerOutSelect.innerHTML = '<option value="">Select player coming off</option>';
+    playerInSelect.innerHTML = '<option value="">Select substitute</option>';
+    
+    if (!teamId) return;
+    
+    // Define starting players (for player OUT - only those currently on field)
+    const team1Starting = [
+        {% for player in team1_starting %}
+        { id: '{{ player.id }}', name: '{{ player.name }}', team: '{{ match.team1_id }}', status: '{{ player.status }}' },
+        {% endfor %}
+    ];
+    
+    const team2Starting = [
+        {% for player in team2_starting %}
+        { id: '{{ player.id }}', name: '{{ player.name }}', team: '{{ match.team2_id }}', status: '{{ player.status }}' },
+        {% endfor %}
+    ];
+    
+    // Define bench players (for player IN - only reserves)
+    const team1Bench = [
+        {% for player in team1_bench %}
+        { id: '{{ player.id }}', name: '{{ player.name }}', team: '{{ match.team1_id }}', status: '{{ player.status }}' },
+        {% endfor %}
+    ];
+    
+    const team2Bench = [
+        {% for player in team2_bench %}
+        { id: '{{ player.id }}', name: '{{ player.name }}', team: '{{ match.team2_id }}', status: '{{ player.status }}' },
+        {% endfor %}
+    ];
+    
+    // Filter players currently on field (starting or already substituted in)
+    const startingPlayers = [...team1Starting, ...team2Starting].filter(p => 
+        p.team === teamId && (p.status === 'starting' || p.status === 'substitute')
+    );
+    
+    // Filter bench players available for substitution
+    const benchPlayers = [...team1Bench, ...team2Bench].filter(p => 
+        p.team === teamId && p.status === 'bench'
+    );
+    
+    // Populate Player OUT dropdown (only starting/on-field players)
+    startingPlayers.forEach(player => {
+        const option = new Option(player.name, player.id);
+        playerOutSelect.add(option);
+    });
+    
+    // Populate Player IN dropdown (only bench players)
+    benchPlayers.forEach(player => {
+        const option = new Option(player.name, player.id);
+        playerInSelect.add(option);
+    });
+}
+
+// Update player dropdown based on team selection
+document.getElementById('team_id').addEventListener('change', function() {
+    const teamId = this.value;
+    const playerSelect = document.getElementById('player_id');
+    const options = playerSelect.querySelectorAll('option[data-team]');
+    
+    // Show only players from selected team
+    options.forEach(option => {
+        if (option.dataset.team === teamId || teamId === '') {
+            option.style.display = 'block';
+        } else {
+            option.style.display = 'none';
+        }
+    });
+    
+    // Reset player selection
+    playerSelect.value = '';
+});
+
+// Start the timer when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    startLiveTimer();
+});
+
+// Add visual feedback for live status
+{% if match.match_status != 'full_time' %}
+// Pulse effect for live indicator
+setInterval(function() {
+    const liveBadges = document.querySelectorAll('.live-badge');
+    liveBadges.forEach(badge => {
+        badge.style.opacity = badge.style.opacity === '0.6' ? '1' : '0.6';
+    });
+}, 1000);
+{% endif %}
+</script>
+{% endblock %}

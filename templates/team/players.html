@@ -1,0 +1,260 @@
+    {% extends "base.html" %}
+
+{% block title %}{{ team.name }} - Players{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="fas fa-users"></i> {{ team.name }} Players</h1>
+            <p class="text-muted">{{ team.sport|title }} Team</p>
+        </div>
+        <div>
+            {% if is_admin_view %}
+                <span class="badge bg-primary fs-6">System Administrator - Read Only</span>
+            {% else %}
+                <span class="badge bg-success fs-6">Team Administrator</span>
+                {% if can_edit %}
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlayerModal">
+                        <i class="fas fa-plus"></i> Add Player
+                    </button>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if players %}
+        <div class="row">
+            {% for player in players %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    {% if player.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' + player.image_filename) }}" 
+                             class="card-img-top" alt="{{ player.name }}" 
+                             style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                             style="height: 200px;">
+                            <i class="fas fa-user fa-4x text-muted"></i>
+                        </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0">{{ player.name }}</h5>
+                            <span class="badge bg-primary">#{{ player.number }}</span>
+                        </div>
+                        <p class="card-text">
+                            <strong>Position:</strong> {{ player.position }}<br>
+                            <strong>Added:</strong> {{ player.created_at | datetime_format('%Y-%m-%d') if player.created_at else 'N/A' }}
+                        </p>
+                    </div>
+                    <div class="card-footer">
+                        {% if can_edit %}
+                            <div class="btn-group w-100">
+                                <button class="btn btn-outline-primary btn-sm" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#editPlayerModal{{ player.id }}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" 
+                                        onclick="confirmDelete({{ player.id }}, '{{ player.name }}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        {% else %}
+                            <div class="text-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-eye"></i> View Only - Contact team administrator to make changes
+                                </small>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if can_edit %}
+            <!-- Edit Player Modal -->
+            <div class="modal fade" id="editPlayerModal{{ player.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <form method="POST" action="{{ url_for('team.edit_player', player_id=player.id) }}" enctype="multipart/form-data">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Edit Player - {{ player.name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label for="editName{{ player.id }}" class="form-label">Player Name</label>
+                                    <input type="text" class="form-control" id="editName{{ player.id }}" 
+                                           name="name" value="{{ player.name }}" required>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="editNumber{{ player.id }}" class="form-label">Jersey Number</label>
+                                            <input type="number" class="form-control" id="editNumber{{ player.id }}" 
+                                                   name="number" value="{{ player.number }}" min="1" max="99" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="editPosition{{ player.id }}" class="form-label">Position</label>
+                                            <select class="form-select" id="editPosition{{ player.id }}" name="position" required>
+                                                {% if team.sport == 'soccer' %}
+                                                    <option value="Goalkeeper" {{ 'selected' if player.position == 'Goalkeeper' else '' }}>Goalkeeper</option>
+                                                    <option value="Defender" {{ 'selected' if player.position == 'Defender' else '' }}>Defender</option>
+                                                    <option value="Midfielder" {{ 'selected' if player.position == 'Midfielder' else '' }}>Midfielder</option>
+                                                    <option value="Forward" {{ 'selected' if player.position == 'Forward' else '' }}>Forward</option>
+                                                {% else %}
+                                                    <option value="Goal Shooter" {{ 'selected' if player.position == 'Goal Shooter' else '' }}>Goal Shooter (GS)</option>
+                                                    <option value="Goal Attack" {{ 'selected' if player.position == 'Goal Attack' else '' }}>Goal Attack (GA)</option>
+                                                    <option value="Wing Attack" {{ 'selected' if player.position == 'Wing Attack' else '' }}>Wing Attack (WA)</option>
+                                                    <option value="Centre" {{ 'selected' if player.position == 'Centre' else '' }}>Centre (C)</option>
+                                                    <option value="Wing Defence" {{ 'selected' if player.position == 'Wing Defence' else '' }}>Wing Defence (WD)</option>
+                                                    <option value="Goal Defence" {{ 'selected' if player.position == 'Goal Defence' else '' }}>Goal Defence (GD)</option>
+                                                    <option value="Goal Keeper" {{ 'selected' if player.position == 'Goal Keeper' else '' }}>Goal Keeper (GK)</option>
+                                                {% endif %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="editImage{{ player.id }}" class="form-label">Player Image</label>
+                                    <input type="file" class="form-control" id="editImage{{ player.id }}" 
+                                           name="image" accept="image/*">
+                                    {% if player.image_filename %}
+                                        <small class="text-muted">Current: {{ player.image_filename }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Update Player</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users fa-5x text-muted mb-4"></i>
+                <h3>No Players Added</h3>
+                {% if can_edit %}
+                    <p class="text-muted">Start building your team by adding players.</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlayerModal">
+                        <i class="fas fa-plus"></i> Add First Player
+                    </button>
+                {% else %}
+                    <p class="text-muted">This team doesn't have any players registered yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Navigation -->
+    <div class="mt-4">
+        <a href="{{ url_for('team.dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+
+{% if can_edit %}
+<!-- Add Player Modal -->
+<div class="modal fade" id="addPlayerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('team.add_player') }}" enctype="multipart/form-data">
+                <input type="hidden" name="team_id" value="{{ team.id }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Player</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="playerName" class="form-label">Player Name</label>
+                        <input type="text" class="form-control" id="playerName" name="name" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="playerNumber" class="form-label">Jersey Number</label>
+                                <input type="number" class="form-control" id="playerNumber" 
+                                       name="number" min="1" max="99" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="playerPosition" class="form-label">Position</label>
+                                <select class="form-select" id="playerPosition" name="position" required>
+                                    {% if team.sport == 'soccer' %}
+                                        <option value="">Select Position</option>
+                                        <option value="Goalkeeper">Goalkeeper</option>
+                                        <option value="Defender">Defender</option>
+                                        <option value="Midfielder">Midfielder</option>
+                                        <option value="Forward">Forward</option>
+                                    {% else %}
+                                        <option value="">Select Position</option>
+                                        <option value="Goal Shooter">Goal Shooter (GS)</option>
+                                        <option value="Goal Attack">Goal Attack (GA)</option>
+                                        <option value="Wing Attack">Wing Attack (WA)</option>
+                                        <option value="Centre">Centre (C)</option>
+                                        <option value="Wing Defence">Wing Defence (WD)</option>
+                                        <option value="Goal Defence">Goal Defence (GD)</option>
+                                        <option value="Goal Keeper">Goal Keeper (GK)</option>
+                                    {% endif %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="playerImage" class="form-label">Player Image (Optional)</label>
+                        <input type="file" class="form-control" id="playerImage" name="image" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Player</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deletePlayerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deletePlayerName"></strong>?</p>
+                <p class="text-muted">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" id="deletePlayerForm" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete Player</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(playerId, playerName) {
+    document.getElementById('deletePlayerName').textContent = playerName;
+    document.getElementById('deletePlayerForm').action = `/team/player/${playerId}/delete`;
+    new bootstrap.Modal(document.getElementById('deletePlayerModal')).show();
+}
+</script>
+{% endblock %}

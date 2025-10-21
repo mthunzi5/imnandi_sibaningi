@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Teams - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-users"></i> Manage Teams</h1>
+        <a href="{{ url_for('admin.add_team') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Team
+        </a>
+    </div>
+
+    {% if teams %}
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Team Name</th>
+                                <th class="d-none d-md-table-cell">Sport</th>
+                                <th class="d-none d-lg-table-cell">Team Admin</th>
+                                <th class="d-none d-lg-table-cell">Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team in teams %}
+                            <tr>
+                                <td>
+                                    <div>
+                                        <strong>{{ team.name }}</strong>
+                                        <div class="d-md-none">
+                                            <small class="text-muted">
+                                                <span class="badge bg-{{ 'success' if team.sport == 'soccer' else 'info' }} me-1">
+                                                    {{ team.sport|title }}
+                                                </span>
+                                                {% if team.admin_name %}{{ team.admin_name }}{% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="d-none d-md-table-cell">
+                                    <span class="badge bg-{{ 'success' if team.sport == 'soccer' else 'info' }}">
+                                        <i class="fas fa-{{ 'futbol' if team.sport == 'soccer' else 'basketball-ball' }}"></i>
+                                        {{ team.sport|title }}
+                                    </span>
+                                </td>
+                                <td class="d-none d-lg-table-cell">
+                                    {% if team.admin_name %}
+                                        <i class="fas fa-user"></i> {{ team.admin_name }}
+                                    {% else %}
+                                        <span class="text-muted">No admin assigned</span>
+                                    {% endif %}
+                                </td>
+                                <td class="d-none d-lg-table-cell">{{ team.created_at[:10] if team.created_at else 'N/A' }}</td>
+                                <td>
+                                    <div class="d-flex flex-column flex-sm-row gap-1">
+                                        <a href="{{ url_for('team.players', team_id=team.id) }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-users"></i><span class="d-none d-lg-inline"> Players</span>
+                                        </a>
+                                        <a href="{{ url_for('admin.edit_team', team_id=team.id) }}" class="btn btn-outline-secondary btn-sm">
+                                            <i class="fas fa-edit"></i><span class="d-none d-lg-inline"> Edit</span>
+                                        </a>
+                                        {% if team.is_active %}
+                                        <form method="POST" action="{{ url_for('admin.delete_team', team_id=team.id) }}" 
+                                              style="display: inline;"
+                                              onsubmit="return confirm('Are you sure you want to delete team {{ team.name }}? This will also deactivate all players.')">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="fas fa-trash"></i><span class="d-none d-lg-inline"> Delete</span>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h4>No Teams Found</h4>
+                <p class="text-muted">Start by adding your first team to the system.</p>
+                <a href="{{ url_for('admin.add_team') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add First Team
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

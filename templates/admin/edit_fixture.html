@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Fixture - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-calendar-edit"></i> Edit Fixture</h1>
+        <a href="{{ url_for('admin.fixtures') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Fixtures
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Edit Fixture: {{ fixture.team1_name }} vs {{ fixture.team2_name }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label for="sport" class="form-label">Sport</label>
+                            <select class="form-select" id="sport" name="sport" required onchange="updateTeamOptions()">
+                                <option value="soccer" {{ 'selected' if fixture.sport == 'soccer' else '' }}>Soccer</option>
+                                <option value="netball" {{ 'selected' if fixture.sport == 'netball' else '' }}>Netball</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="team1_id" class="form-label">Team 1</label>
+                                    <select class="form-select" id="team1_id" name="team1_id" required>
+                                        <option value="">Select Team 1</option>
+                                        {% for team in soccer_teams %}
+                                            <option value="{{ team.id }}" data-sport="soccer"
+                                                    {{ 'selected' if team.id == fixture.team1_id else '' }}>
+                                                {{ team.name }}
+                                            </option>
+                                        {% endfor %}
+                                        {% for team in netball_teams %}
+                                            <option value="{{ team.id }}" data-sport="netball"
+                                                    {{ 'selected' if team.id == fixture.team1_id else '' }}>
+                                                {{ team.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="team2_id" class="form-label">Team 2</label>
+                                    <select class="form-select" id="team2_id" name="team2_id" required>
+                                        <option value="">Select Team 2</option>
+                                        {% for team in soccer_teams %}
+                                            <option value="{{ team.id }}" data-sport="soccer"
+                                                    {{ 'selected' if team.id == fixture.team2_id else '' }}>
+                                                {{ team.name }}
+                                            </option>
+                                        {% endfor %}
+                                        {% for team in netball_teams %}
+                                            <option value="{{ team.id }}" data-sport="netball"
+                                                    {{ 'selected' if team.id == fixture.team2_id else '' }}>
+                                                {{ team.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="match_date" class="form-label">Match Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="match_date" name="match_date" 
+                                   value="{{ fixture.match_date[:16] if fixture.match_date else '' }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="venue" class="form-label">Venue</label>
+                            <input type="text" class="form-control" id="venue" name="venue" 
+                                   value="{{ fixture.venue }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="scheduled" {{ 'selected' if fixture.status == 'scheduled' else '' }}>Scheduled</option>
+                                <option value="cancelled" {{ 'selected' if fixture.status == 'cancelled' else '' }}>Cancelled</option>
+                                <option value="postponed" {{ 'selected' if fixture.status == 'postponed' else '' }}>Postponed</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('admin.fixtures') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Fixture
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateTeamOptions() {
+    const sport = document.getElementById('sport').value;
+    const team1Select = document.getElementById('team1_id');
+    const team2Select = document.getElementById('team2_id');
+    
+    // Show/hide options based on selected sport
+    for (let option of team1Select.options) {
+        if (option.value === '') {
+            option.style.display = 'block';
+        } else {
+            option.style.display = option.dataset.sport === sport ? 'block' : 'none';
+        }
+    }
+    
+    for (let option of team2Select.options) {
+        if (option.value === '') {
+            option.style.display = 'block';
+        } else {
+            option.style.display = option.dataset.sport === sport ? 'block' : 'none';
+        }
+    }
+    
+    // Reset selections if they don't match the sport
+    if (team1Select.selectedOptions[0]?.dataset.sport !== sport) {
+        team1Select.value = '';
+    }
+    if (team2Select.selectedOptions[0]?.dataset.sport !== sport) {
+        team2Select.value = '';
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', updateTeamOptions);
+</script>
+{% endblock %}
